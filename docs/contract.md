@@ -635,8 +635,8 @@ When retrying after a failed content check, choose a new output or pass `--overw
 to intentionally replace the retained file.
 Ordinary projects still enable content checks with their own `check.content` setting.
 
-A `fit.py --aspect 9:16 --fit crop` result uses source-derived dimensions unless
-width or height was requested. The Reels preset delivers 1080×1920. When a platform export returns
+A `fit.py --aspect 9:16 --fit crop` result without width or height is the shape fitted inside
+the source, enlarged to a short side of 1080 when it is smaller (1080×1920 from 1280×720 or 1920×1080). The Reels preset delivers 1080×1920. When a platform export returns
 `loudness`, `loudness.normalized` records whether export ran the correction pass,
 and `loudness.ok` records whether the delivered audio meets the target. An unreadable or
 too-short reading has `loudness.ok: null`. A silent track is reported with `silent: true`

@@ -127,12 +127,12 @@ def frame_size(ratio: Optional[Fraction], width: Optional[int], height: Optional
     """The frame fit.py sizes for --aspect `ratio` (None: the source's own) and --width/--height,
     from a src_w x src_h picture -- and so the sequence frame render.py --export-timeline writes
     for the same project frame. Both sides given are used directly; one side takes the other from
-    the aspect. With neither, the canvas takes the new aspect without exceeding the source's
-    resolution in either dimension: a narrower/taller target than the source (e.g. 9:16 from a
-    16:9 source) must be bounded by the source's HEIGHT, not its width -- bounding by width there
-    multiplies the height by src_ratio/ratio (a 1920x1080 source asked for 9:16 used to come out
-    1920x3414, a ~3.16x upscale in both fit=pad and fit=crop, entirely unrequested). Every side is
-    rounded to even."""
+    the aspect. With neither, the canvas takes the new aspect inside the source's frame: a
+    narrower/taller target than the source (e.g. 9:16 from a 16:9 source) is bounded by the
+    source's HEIGHT, not its width (bounding by width made a 1920x1080 source asked for 9:16 come
+    out 1920x3414). When that reshaped frame's short side is under 1080 it is the usual delivery
+    frame of its shape instead, a short side of 1080 (#860: 1280x720 made 9:16 was 406x720). The
+    source's own shape keeps its size. Every side is rounded to even."""
     src_ratio = Fraction(src_w, src_h) if src_h else None
     if ratio is None:
         ratio = src_ratio
@@ -145,11 +145,11 @@ def frame_size(ratio: Optional[Fraction], width: Optional[int], height: Optional
         out_h = _even(height)
         return (_even(out_h * ratio) if ratio else height), out_h
     if ratio and src_ratio:
-        if ratio <= src_ratio:
-            out_h = _even(src_h)
-            return _even(out_h * ratio), out_h
-        out_w = _even(src_w)
-        return out_w, _even(out_w / ratio)
+        out_w, out_h = (_even(_even(src_h) * ratio), _even(src_h)) if ratio <= src_ratio else (_even(src_w), _even(_even(src_w) / ratio))
+        usual = 1080 if ratio <= 1 else _even(1080 * ratio)  # the usual delivery frame: a short side of 1080 (#860)
+        if (out_w, out_h) != (_even(src_w), _even(src_h)) and out_w < usual:
+            return usual, _even(usual / ratio)
+        return out_w, out_h
     return _even(src_w), _even(src_h)
 
 

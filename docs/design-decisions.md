@@ -6940,13 +6940,21 @@ is pixels on `overlay.py` and a factor on `proxy.py`).
   `test_mcp_answers_a_tool_call_while_the_client_keeps_its_pipe_open` (tests/test_contract.py).
 ## After 4.3.4 — a small frame is said, and an enlargement is Lanczos (owner's request)
 
-- **`fit.py --aspect` alone still keeps the source's size.** That is the earlier decision (a 9:16
-  from 1920x1080 once came out 1920x3414, enlarged 3x unasked) and it stands: a 1280x720 clip made
-  9:16 is 406x720. What was missing is the next sentence. When `--aspect` alone made the frame
-  smaller than the source and narrower than the usual delivery frame of its shape (1080 wide for
-  portrait and square, 1920 for landscape), a note names the frame written and the `--width` that
-  gives the usual one, with the factor it enlarges by. The default is not changed: it would change
-  the size of every such result in 4.x.
+- **`fit.py --aspect` alone fits the shape inside the source, with a short side of at least 1080
+  (#860, owner's request; until then the source's size was kept).** Keeping the source's size made
+  a 1280x720 clip made 9:16 a 406x720 file, smaller than the source, letterboxed, and failed by
+  `check.py`'s frame size: the one-flag request for a vertical video did not give a deliverable
+  file. The frame is still the shape fitted inside the source (bounded by the height for a
+  narrower shape, so the 1920x3414 of an earlier release does not come back), and when that frame
+  is a different shape from the source's and its short side is under 1080, it is the usual
+  delivery frame of the shape instead: 9:16 1080x1920, 16:9 1920x1080, 1:1 1080x1080, 4:5
+  1080x1350. The source's own shape keeps its size, and a source whose reshaped frame is already
+  1080 or more on its short side keeps that frame (3840x2160 made 9:16 is 1216x2160). It is
+  `frame_size()`, so render.py's fit stage and `--export-timeline`'s sequence take the same frame.
+  A note says the frame written, whether it is smaller than or enlarged from the source, and that
+  `--width`/`--height` set the size; it is a note and not a warning because the freeze holds new
+  diagnostic codes. Pinned by `test_fit_aspect_alone_gives_the_usual_delivery_frame_of_its_shape`
+  (tests/test_editing.py).
 - **A frame larger than the picture is enlarged with Lanczos** (`-sws_flags lanczos`) in `fit.py`
   and `export.py`, in place of swscale's default bicubic. Added only where the frame is larger than
   the displayed picture on either side, so every other command is the one it was. It does not

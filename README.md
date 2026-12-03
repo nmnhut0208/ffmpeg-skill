@@ -564,9 +564,9 @@ positions in the output by repeating both time flags.
 
 ### How do I finish a vertical crop for Reels?
 
-On a 1920×1080 source, the first command below centre-crops to **608×1080**.
-The Reels preset scales it to the **1080×1920** delivery frame and applies audio
-correction if required. To do the whole delivery in one project, use `render.py --template reels`.
+On a 1920×1080 source, the first command below centre-crops the middle 608×1080 and
+writes it at the **1080×1920** delivery frame (`--aspect` alone gives a short side of at least 1080).
+The Reels preset keeps that frame and applies audio correction if required. To do the whole delivery in one project, use `render.py --template reels`.
 
 ```bash
 python3 scripts/fit.py source.mp4 --aspect 9:16 --fit crop -o vertical.mp4

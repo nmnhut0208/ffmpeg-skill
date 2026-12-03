@@ -8,13 +8,13 @@ window with --from-center). A duration alone allows a small retime. Beyond
 slow-motion filter. A large retime reports large_speed_change with the factor.
 Aspect: --aspect 16:9|9:16|1:1|4:5|W:H with
 --fit pad (letterbox/pillarbox with --pad-color, default black, or --pad-fill blur\nfor a blurred copy of the frame behind the picture), --fit crop, or --fit blur\n(the whole picture centred on a blurred, darkened copy of itself -- nothing\ncropped, no black bars).
---width and/or --height set the output size: give one and the other follows
-the aspect (source aspect if --aspect is not also given); give both for an
-exact frame. --rotate 90|180|270 (clockwise) and --flip h|v apply a new
-rotation/mirror to the picture -- distinct from the rotation metadata a
-source already carries (read automatically to compute the displayed size,
-never altered by these flags unless asked). Both can be combined; rotate is
-applied before flip.
+--width and/or --height set the output size: one, and the other follows the
+aspect (the source's without --aspect); both, an exact frame. --aspect alone fits
+the shape inside the source, short side at least 1080 (9:16 of 1280x720 is
+1080x1920). --rotate 90|180|270 (clockwise) and --flip h|v apply a new rotation/
+mirror to the picture -- distinct from the rotation metadata a source carries
+(read to compute the displayed size, never altered by these flags unless asked).
+Both can be combined; rotate is applied before flip.
 
 Crop keeps the centre of the frame by default, which is a guess: going from
 16:9 to 9:16 throws away most of the width, and whatever isn't in the middle
@@ -185,8 +185,8 @@ def measure_picture(geometry, meta: dict, sw: int, sh: int, out_video: dict, siz
            "frame_share": round(w * h / (W * H), 4), "scale": round(scale, 4),
            "cropped": cropped or {"left": 0, "right": 0, "top": 0, "bottom": 0}}
     if scale < 1 and not sized:
-        note(f"picture: scaled to {scale:.1%} of the source's width ({w}x{h} in a {W}x{H} frame): with no --width or "
-             "--height the frame keeps the source's height or width (give --width/--height for a larger frame)")
+        note(f"picture: scaled to {scale:.1%} of the source's width ({w}x{h} in a {W}x{H} frame): "
+             "--width/--height set a larger frame")
     return pic
 
 
@@ -563,8 +563,8 @@ def main() -> int:
                         "blurred, darkened copy of itself filling the rest (the phone-editor vertical, 1.14). "
                         "The darkening is applied to SDR sources only: on an HDR source the background is blurred "
                         "but left at its own levels, since an eq on PQ/HLG code values is not a -15%% perceptual dim")
-    a.add_argument("--width", type=int, help="output width in px, 1..16384 (default: keep source width or the width implied by the aspect); with --height also given, both are used directly")
-    a.add_argument("--height", type=int, help="output height in px, 1..16384 (default: keep source height or the height implied by the aspect); with --width also given, both are used directly")
+    a.add_argument("--width", type=int, help="output width in px, 1..16384 (default: the source's; with --aspect alone, that shape inside the source, short side at least 1080); with --height also given, both are used directly")
+    a.add_argument("--height", type=int, help="output height in px, 1..16384 (default: the source's; with --aspect alone, that shape inside the source, short side at least 1080); with --width also given, both are used directly")
     a.add_argument("--rect", metavar="W:H:X:Y", help="cut this exact box of the source's displayed frame, in px, no scaling "
                    "(W:H alone: centred); width and height even. crop.py --x --y --width --height is the same box")
     a.add_argument("--pad-color", default="black", help="pad colour, e.g. black, white, 0x101010 (default black)")
@@ -807,8 +807,8 @@ def main() -> int:
         # the one sizing rule, shared with render.py --export-timeline's sequence frame
         out_w, out_h = frame_size(parse_aspect(args.aspect) if args.aspect else None, args.width, args.height, sw, sh)
         post += enlarge_args(meta, out_w, out_h)
-        if args.aspect and not (args.width or args.height) and out_w * out_h < sw * sh and out_w < (usual := (1080, 1920)[out_w > out_h]):
-            note(f"the frame is {out_w}x{out_h}: --aspect alone keeps the source's size and never enlarges; --width {usual} gives the usual delivery frame of this shape (enlarged {usual / out_w:.2g}x)")
+        if args.aspect and not (args.width or args.height) and sw and (out_w, out_h) != (sw, sh):
+            note(f"the frame is {out_w}x{out_h}, {'smaller than' if out_w <= sw and out_h <= sh else 'enlarged from'} the {sw}x{sh} source: --aspect alone fits the shape inside the source, with a short side of at least 1080 (the usual delivery frame); --width or --height sets the size")
         if args.crop_path:
             ratio = parse_aspect(args.aspect)
             cp = load_crop_path(args.crop_path, sw, sh)

@@ -487,9 +487,9 @@ class EditingTests(MediaFixtures):
         self.assertEqual(aspect_ratio("0:9"), Fraction(0))
         for bad in ("16/9", "2.39:1", "16:0", "wide", "1:2:3"):
             self.assertIsNone(aspect_ratio(bad), bad)
-        # self.src is 1280x720: 9:16 bounded by its height is 406x720. A zero ratio is no aspect,
-        # so --width alone is a square, as 2.2.1 (whose else-branch took the width) made it
-        for aspect, extra, size in (("+9:16", (), (406, 720)), ("0:9", ("--width", "640"), (640, 640))):
+        # self.src is 1280x720: 9:16 alone is the 1080x1920 delivery frame (#860). A zero ratio is no
+        # aspect, so --width alone is a square, as 2.2.1 (whose else-branch took the width) made it
+        for aspect, extra, size in (("+9:16", (), (1080, 1920)), ("0:9", ("--width", "640"), (640, 640))):
             with self.subTest(aspect):
                 out = OUT / f"fit_asp_{aspect.strip('+').replace(':', '_')}.mp4"
                 doc = json.loads(script("fit.py", self.src, "--aspect", aspect, *extra, "-o", out, "--fast", "--json", "--overwrite").stdout)
@@ -497,17 +497,39 @@ class EditingTests(MediaFixtures):
                 m = probe(str(out))
                 self.assertEqual((m["video"]["width"], m["video"]["height"]), size)
 
-    def test_fit_aspect_only_never_upscales_past_source_resolution(self):
-        """With only --aspect given (no --width/--height), the "elif ratio and src_ratio" branch
-        used to bound a narrower/taller target by the source's WIDTH, not its height -- so a
-        1280x720 (16:9) source asked for 9:16 came out 1280x2276, a ~3.16x unrequested upscale in
-        both fit=pad and fit=crop. Neither dimension of the output should exceed the source's."""
-        out = OUT / "fit_aspect_only_tall.mp4"
-        script("fit.py", self.src, "--aspect", "9:16", "--fit", "crop", "--fast", "-o", out)
-        m = probe(str(out))
-        self.assertLessEqual(m["video"]["width"], 1280)
-        self.assertLessEqual(m["video"]["height"], 720)
-        self.assertEqual(m["video"]["height"], 720, "bounded by source height, not blown up")
+    def test_fit_aspect_alone_gives_the_usual_delivery_frame_of_its_shape(self):
+        """#860: --aspect 9:16 alone on a 1280x720 source wrote 406x720, smaller than the source and
+        letterboxed, and check.py then failed its frame size. A shape that fits inside the source
+        with a short side under 1080 now takes the usual delivery frame (short side 1080). A source
+        that already gives a short side of 1080 or more keeps the source's bound (a 2160-line source
+        made 9:16 is neither shrunk nor blown up, as it once was to 3840x6826), and the source's own
+        shape keeps its size. The size chosen is said in a note that names --width/--height."""
+        from fractions import Fraction
+        from _common import frame_size
+        for (w, h), size in (((9, 16), (1080, 1920)), ((16, 9), (1920, 1080)), ((1, 1), (1080, 1080)),
+                             ((4, 5), (1080, 1350)), ((21, 9), (2520, 1080))):
+            with self.subTest(aspect=f"{w}:{h}"):
+                src = (720, 1280) if (w, h) == (16, 9) else (1280, 720)
+                self.assertEqual(frame_size(Fraction(w, h), None, None, *src), size)
+        self.assertEqual(frame_size(Fraction(9, 16), None, None, 3840, 2160), (1216, 2160))
+        self.assertEqual(frame_size(Fraction(16, 9), None, None, 1280, 720), (1280, 720))
+        self.assertEqual(frame_size(Fraction(16, 9), None, None, 854, 480), (854, 480))
+        self.assertEqual(frame_size(None, None, None, 320, 180), (320, 180))
+        for fit in ("pad", "crop"):
+            with self.subTest(fit=fit):
+                out = OUT / f"fit_aspect_only_{fit}.mp4"
+                doc = json.loads(script("fit.py", self.src, "--aspect", "9:16", "--fit", fit, "--fast", "--json",
+                                        "-o", out, "--overwrite").stdout)
+                v = probe(str(out))["video"]
+                self.assertEqual((v["width"], v["height"]), (1080, 1920))
+                pic = doc["picture"]
+                # no bar at the sides: pad letterboxes above and below only, crop fills the frame
+                self.assertEqual((pic["x"], pic["width"]), (0, 1080), pic)
+                if fit == "crop":
+                    self.assertEqual((pic["y"], pic["height"]), (0, 1920), pic)
+                notes = " ".join(doc.get("notes") or [])
+                self.assertIn("1080x1920", notes)
+                self.assertIn("--width", notes)
 
     def test_fit_refuses_extreme_speed(self):
         script("fit.py", self.src, "--duration", "1", expect_fail=True)

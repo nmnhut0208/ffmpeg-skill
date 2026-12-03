@@ -1,0 +1,8 @@
+{
+ "date": "2026-12-03",
+ "issue": 860,
+ "class": "new",
+ "what": "fit.py --aspect 9:16 alone on a 1280x720 source wrote a 406x720 file: the shape was fitted inside the source and never enlarged, so the most common social request gave a frame smaller than the source, letterboxed, that check.py then failed on frame size. A note said so, but the default was the non-deliverable frame.",
+ "escaped": "The default was a decision (the source's size kept after a 1920x3414 upscale) and its tests pinned the size it gave, not whether the result could be delivered; no question asked what a one-flag request delivers. Review question for the class: does the default of a size, rate or level give a file the tool's own check accepts for the request it is the shortest spelling of?",
+ "mechanism": "frame_size() in _common/decision.py, the one sizing rule fit.py, render.py's fit stage and --export-timeline's sequence share, gives a reshaped frame whose short side is under 1080 the usual delivery frame of its shape (short side 1080); test_fit_aspect_alone_gives_the_usual_delivery_frame_of_its_shape pins the issue's table (9:16, 16:9, 1:1, 4:5), the frames left alone (the source's own shape, a 2160-line source) and the written pad and crop files."
+}
