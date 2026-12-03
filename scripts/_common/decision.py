@@ -147,7 +147,7 @@ def frame_size(ratio: Optional[Fraction], width: Optional[int], height: Optional
     if ratio and src_ratio:
         out_w, out_h = (_even(_even(src_h) * ratio), _even(src_h)) if ratio <= src_ratio else (_even(src_w), _even(_even(src_w) / ratio))
         usual = 1080 if ratio <= 1 else _even(1080 * ratio)  # the usual delivery frame: a short side of 1080 (#860)
-        if (out_w, out_h) != (_even(src_w), _even(src_h)) and out_w < usual:
+        if (out_w, out_h) != (_even(src_w), _even(src_h)) and out_w < usual and max(usual, usual / ratio) <= 16384:
             return usual, _even(usual / ratio)
         return out_w, out_h
     return _even(src_w), _even(src_h)

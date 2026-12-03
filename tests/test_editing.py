@@ -515,6 +515,8 @@ class EditingTests(MediaFixtures):
         self.assertEqual(frame_size(Fraction(16, 9), None, None, 1280, 720), (1280, 720))
         self.assertEqual(frame_size(Fraction(16, 9), None, None, 854, 480), (854, 480))
         self.assertEqual(frame_size(None, None, None, 320, 180), (320, 180))
+        # a delivery frame past the 16384 px a side may have is not made: the shape inside the source stays
+        self.assertEqual(frame_size(Fraction(100, 1), None, None, 1280, 720), (1280, 14))
         for fit in ("pad", "crop"):
             with self.subTest(fit=fit):
                 out = OUT / f"fit_aspect_only_{fit}.mp4"

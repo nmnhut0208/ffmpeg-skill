@@ -6947,7 +6947,7 @@ is pixels on `overlay.py` and a factor on `proxy.py`).
   file. The frame is still the shape fitted inside the source (bounded by the height for a
   narrower shape, so the 1920x3414 of an earlier release does not come back), and when that frame
   is a different shape from the source's and its short side is under 1080, it is the usual
-  delivery frame of the shape instead: 9:16 1080x1920, 16:9 1920x1080, 1:1 1080x1080, 4:5
+  delivery frame of the shape instead (unless a side would pass 16384 px, as 100:1 would): 9:16 1080x1920, 16:9 1920x1080, 1:1 1080x1080, 4:5
   1080x1350. The source's own shape keeps its size, and a source whose reshaped frame is already
   1080 or more on its short side keeps that frame (3840x2160 made 9:16 is 1216x2160). It is
   `frame_size()`, so render.py's fit stage and `--export-timeline`'s sequence take the same frame.
